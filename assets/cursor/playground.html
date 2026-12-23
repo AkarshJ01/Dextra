@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent cursor playground</title>
+<meta name="claude:search" content="An interactive playground for a glowing light green agent cursor that forges into a spinning ball while it thinks. Move your mouse over the stage and the cursor follows, hinged at its tip so the body trails behind its motion and settles back; click, drag, scroll and type to see each action, or let the agent drive and play a demo. Sliders tune the spring and swing physics live. A cursor physics sandbox or custom pointer tester.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0f172a,#e8ecf6);--mut:light-dark(#5b647a,#8f98b2);--line:light-dark(#e3e8f2,#1f2740);--soft:light-dark(#f3f6fc,#121a2e);--blue:#3b7bff;--leaf:#2fae5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 16px 14px}
+h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.6px;font-weight:700}
+header p{margin:4px 0 0;color:var(--mut);font-size:15px;max-width:62ch}
+.hl{flex:1 1 380px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--mut);font:600 14px/1 inherit;font-family:inherit;padding:0 14px;height:38px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+button{font-family:inherit}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+.btn.pri{background:linear-gradient(180deg,#c9fbcf,#8beb95);color:#0c3b20;border-color:transparent;box-shadow:0 6px 18px rgba(15,90,46,.22)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:0 16px 16px;min-height:0}
+#stage{position:relative;overflow:hidden;border-radius:22px;touch-action:none;user-select:none;-webkit-user-select:none;min-height:480px;box-shadow:0 0 0 1px var(--line)}
+#stage.hide,#stage.hide *{cursor:none!important}
+#stage.light{background:radial-gradient(120% 90% at 50% 0%,#ffffff,#e8edf7 60%,#dbe3f2)}
+#stage.dark{background:radial-gradient(120% 90% at 50% 0%,#1a2240,#0b1020 60%,#070a16)}
+#stage.busy{background:radial-gradient(38% 50% at 18% 28%,#ff7a59,transparent 70%),radial-gradient(45% 55% at 82% 22%,#2fd3c1,transparent 70%),radial-gradient(50% 60% at 62% 88%,#3b5bff,transparent 70%),radial-gradient(40% 40% at 12% 88%,#ffd23f,transparent 70%),radial-gradient(35% 45% at 92% 70%,#ff4fa3,transparent 70%),#1e293b}
+.win{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(560px,88%);border-radius:18px;background:#fff;color:#0f172a;box-shadow:0 0 0 1px rgba(15,23,42,.06),0 30px 60px -20px rgba(30,41,80,.3),0 8px 20px rgba(30,41,80,.1)}
+#stage.agent .win{pointer-events:none}
+#stage.dark .win{background:#121829;color:#e8ecf6;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 30px 60px -20px rgba(0,0,0,.6)}
+.bar{height:40px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid rgba(127,140,170,.18)}
+.bar i{width:11px;height:11px;border-radius:6px;display:block}
+.bar span{flex:1;text-align:center;font-size:13px;font-weight:600;color:#8a93a8;margin-right:44px}
+.wb{padding:22px 26px 24px}
+.wb h2{margin:0;font-size:21px;letter-spacing:-.3px;line-height:1.15}
+.wb p{margin:6px 0 16px;font-size:14px;color:#6b7280}
+.row{display:flex;gap:10px}
+#ask{flex:1;height:48px;border-radius:12px;border:1px solid #d5dcea;padding:0 14px;font:500 16px/1 inherit;font-family:inherit;color:inherit;background:transparent;transition:border-color .15s,box-shadow .15s}
+#ask:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(59,123,255,.18)}
+#stage.dark #ask{border-color:rgba(255,255,255,.14)}
+#book{position:relative;height:48px;width:100px;border-radius:12px;border:0;background:#0f172a;color:#fff;font:600 15px/1 inherit;font-family:inherit;cursor:pointer;transition:background .12s,transform .12s;box-shadow:0 6px 16px rgba(15,23,42,.25)}
+#stage.dark #book{background:#3b7bff}
+#book.hov{background:#25324f}
+#stage.dark #book.hov{background:#5a90ff}
+#book.busy span{opacity:0}
+#book svg{position:absolute;left:50%;top:50%;margin:-5px 0 0 -11px;opacity:0}
+#book.busy svg{opacity:1}
+#book circle{animation:dot .9s ease-in-out infinite}#book circle:nth-child(2){animation-delay:.15s}#book circle:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.35}40%{opacity:1}}
+#result{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .45s cubic-bezier(.3,1.4,.5,1)}
+#result.show{opacity:1;transform:none}
+#result b{display:block;font-size:15px}
+#result i{width:28px;height:28px;border-radius:14px;background:#22c55e;display:grid;place-items:center;flex:none}
+.tiles{display:flex;gap:10px;margin-top:14px}
+.tiles div{flex:1;height:54px;border-radius:12px;background:rgba(127,140,170,.12)}
+#hint{position:absolute;left:16px;bottom:16px;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:14px;transition:opacity .4s;pointer-events:none}
+#fx{position:absolute;inset:0;pointer-events:none}
+#fx>*{position:absolute;left:0;top:0}
+#cur,.ghost{will-change:transform;transform-origin:0 0}
+#halo{will-change:opacity}
+#drag{width:100%;height:100%;overflow:visible;transition:opacity .3s}
+.rip{border-radius:50%;border:2px solid var(--leaf);background:rgba(144,238,144,.28);box-shadow:0 0 0 1px rgba(255,255,255,.75)}
+#ring{border-radius:50%;border:2px dashed var(--leaf);background:rgba(144,238,144,.22)}
+#ring::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:3px;background:var(--leaf)}
+#caps{width:22px;height:50px;border-radius:11px;background:#fff;box-shadow:0 0 0 1.5px var(--leaf),0 0 12px rgba(111,228,138,.5);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 0;opacity:0;transition:opacity .18s}
+#caps.on{opacity:1}
+#caps svg{opacity:.3;transition:opacity .1s}#caps.up .u,#caps.dn .d{opacity:1}
+#caps b{width:3.5px;height:8px;border-radius:2px;background:var(--leaf)}
+#menu{width:132px;padding:4px;border-radius:10px;background:rgba(255,255,255,.98);color:#0f172a;font-size:13px;font-weight:500;box-shadow:0 0 0 1px rgba(15,23,42,.1),0 12px 28px rgba(0,0,0,.22);opacity:0;transform-origin:0 0;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+#menu.on{opacity:1}
+#menu div{padding:6px 10px;border-radius:6px}#menu div:nth-child(2){background:var(--blue);color:#fff}
+#badge{border-radius:50%;display:grid;place-items:center;border:2px solid #fff;transform:scale(0)}
+#badge.done{background:linear-gradient(#22a855,#15803d);box-shadow:0 0 12px rgba(21,128,61,.5)}
+#badge.needs{background:linear-gradient(#fcd34d,#f59e0b);box-shadow:0 0 16px rgba(245,158,11,.55)}
+#tag{display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;color:#0c3b20;font:600 12px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:nowrap;transform-origin:0 0;background:linear-gradient(180deg,#c9fbcf,#8beb95);box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 0 0 2.25px rgba(15,90,46,.45),0 5px 14px rgba(15,90,46,.28)}
+#tag svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tag.done{background:linear-gradient(180deg,#188a45,#126b35);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.92),0 5px 14px rgba(18,107,53,.4)}
+#tag.needs{background:linear-gradient(180deg,#fcd34d,#f59e0b);color:#3b2300;box-shadow:0 0 0 1.5px rgba(255,255,255,.92),0 5px 14px rgba(245,158,11,.4)}
+@keyframes spin{to{transform:rotate(360deg)}}
+aside{overflow:auto;border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:18px}
+aside h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acts button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 13px/1.1 inherit;font-family:inherit;cursor:pointer;padding:0 4px}
+.acts button:active{transform:scale(.97)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;margin-bottom:6px}
+.sl label{font-size:14px}
+.sl output{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--leaf);height:28px;margin:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--leaf)}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.pre .btn{height:38px;padding:0 12px;font-size:13px}
+#spark{width:100%;height:76px;display:block;color:var(--mut);background:var(--soft);border-radius:12px}
+.read{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--mut)}
+.read b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+#err{display:none;position:fixed;left:12px;bottom:12px;right:12px;padding:10px 14px;border-radius:10px;background:#b91c1c;color:#fff;font-size:13px;z-index:9}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#stage{min-height:min(72vh,560px)}aside{overflow:visible}}
+@media(max-width:520px){h1{font-size:28px}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hl">
+    <h1>Agent cursor playground</h1>
+    <p>Move over the stage. The tip is a pivot: drag makes the body trail behind wherever it moves, inertia adds a small settle when it stops, and it always returns to its resting angle.</p>
+  </div>
+  <div class="seg" role="group" aria-label="Who drives">
+    <button id="mYou" aria-pressed="true">You drive</button>
+    <button id="mAgent" aria-pressed="false">Agent drives</button>
+  </div>
+  <button class="btn pri" id="play">Play demo</button>
+</header>
+<main>
+  <section id="stage" class="light hide" aria-label="Cursor stage">
+    <div class="win">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Reservations</span></div>
+      <div class="wb">
+        <h2>Where to tonight?</h2>
+        <p>Click the field and type, then press Book.</p>
+        <div class="row">
+          <input id="ask" placeholder="Ask anything…" autocomplete="off" aria-label="Request">
+          <button id="book"><span>Book</span><svg width="22" height="10" viewBox="0 0 22 10"><circle cx="4" cy="5" r="2.4" fill="#fff"/><circle cx="11" cy="5" r="2.4" fill="#fff"/><circle cx="18" cy="5" r="2.4" fill="#fff"/></svg></button>
+        </div>
+        <div id="result"><i><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 6.6 11.6 12.9 4.6"/></svg></i><span><b id="resT">Table for 2 booked</b>Tonight at 7:30 PM · confirmation sent</span></div>
+        <div class="tiles"><div></div><div></div><div></div></div>
+      </div>
+    </div>
+    <div id="hint">Move your mouse here · click · drag · scroll · type</div>
+    <div id="fx">
+      <svg id="drag"><path id="dragPath" fill="none" stroke="#2fae5c" stroke-width="2.4" stroke-dasharray="1 7" stroke-linecap="round"/><circle id="dragO" r="7" fill="rgba(144,238,144,.25)" stroke="#2fae5c" stroke-width="2"/></svg>
+      <div id="menu"><div>Open</div><div>Copy link</div><div>Inspect</div></div>
+      <div id="ring"></div>
+      <div id="caps"><svg class="u" width="12" height="8.5" viewBox="0 0 14 10" fill="none" stroke="#2fae5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-5 5 5"/></svg><b></b><svg class="d" width="12" height="8.5" viewBox="0 0 14 10" fill="none" stroke="#2fae5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l5 5 5-5"/></svg></div>
+      <div class="ghost"></div><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div>
+      <div id="cur"><div id="halo"></div><div id="body"></div><div id="badge"></div></div>
+      <div id="tag"><svg viewBox="0 0 16 16"></svg><span>Agent</span></div>
+    </div>
+  </section>
+  <aside>
+    <section>
+      <h3>Actions</h3>
+      <div class="acts" id="acts"></div>
+    </section>
+    <section>
+      <h3>Stage</h3>
+      <div class="seg" role="group" aria-label="Stage background"><button data-bg="light" aria-pressed="true">Light</button><button data-bg="dark" aria-pressed="false">Dark</button><button data-bg="busy" aria-pressed="false">Busy</button></div>
+      <label class="chk"><input type="checkbox" id="showMine"> Show my own pointer too</label>
+    </section>
+    <section>
+      <h3>Body angle, live</h3>
+      <canvas id="spark"></canvas>
+      <div class="read"><span>Swing <b id="rA">0.0°</b></span><span>Speed <b id="rS">0</b> px/s</span></div>
+    </section>
+    <section>
+      <h3>Physics</h3>
+      <div id="sliders"></div>
+      <div class="pre" id="presets"></div>
+      <p class="note" id="rm" hidden>Your system asks for reduced motion, so the swing starts off. Raise Drag or Inertia to turn it on.</p>
+    </section>
+  </aside>
+</main>
+<div id="err"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const err = $('err');
+addEventListener('error', e => { err.style.display = 'block'; err.textContent = 'Error: ' + e.message; });
+
+const TAU = Math.PI * 2, AX = 58 * Math.PI / 180, HALF = 27 * Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => (t = clamp(t, 0, 1), t < .5 ? 4 * t ** 3 : 1 - ((-2 * t + 2) ** 3) / 2);
+const minJerk = u => (u = clamp(u, 0, 1), u ** 3 * (10 - 15 * u + 6 * u * u));
+function springStep(dt, f, z) {
+  if (dt <= 0) return 0;
+  const w = TAU * f, wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * dt) * (Math.cos(wd * dt) + z * w / wd * Math.sin(wd * dt));
+}
+
+/* ---------- cursor geometry: same shape as the rendered icon; tip (hotspot) at 0,0 ---------- */
+const BASE = (() => {
+  const V = [[0, 0], [100 * Math.cos(HALF), -100 * Math.sin(HALF)], [76, 0], [100 * Math.cos(HALF), 100 * Math.sin(HALF)]];
+  const R = [7, 19, 22, 19], K = .6;
+  const C = V.map((p, i) => {
+    const q = V[(i + 3) % 4], r = V[(i + 1) % 4];
+    const nu = Math.hypot(q[0] - p[0], q[1] - p[1]), nw = Math.hypot(r[0] - p[0], r[1] - p[1]);
+    const u = [(q[0] - p[0]) / nu, (q[1] - p[1]) / nu], w = [(r[0] - p[0]) / nw, (r[1] - p[1]) / nw];
+    const th = Math.acos(clamp(u[0] * w[0] + u[1] * w[1], -1, 1));
+    const d = Math.min(R[i] / Math.tan(th / 2), .45 * nu, .45 * nw);
+    const a = [p[0] + u[0] * d, p[1] + u[1] * d], b = [p[0] + w[0] * d, p[1] + w[1] * d];
+    return [a, [a[0] + (p[0] - a[0]) * K, a[1] + (p[1] - a[1]) * K], [b[0] + (p[0] - b[0]) * K, b[1] + (p[1] - b[1]) * K], b];
+  });
+  const [a, c1, c2, b] = C[0];
+  return { C, ap: [(a[0] + 3 * c1[0] + 3 * c2[0] + b[0]) / 8, (a[1] + 3 * c1[1] + 3 * c2[1] + b[1]) / 8] };
+})();
+const AXC = Math.cos(AX), AXS = Math.sin(AX);
+const toLocal = (p, s) => { const x = p[0] - BASE.ap[0], y = p[1] - BASE.ap[1]; return [s * (x * AXC - y * AXS), s * (x * AXS + y * AXC)]; };
+function pathOf(C, s) {
+  const f = p => toLocal(p, s).map(v => v.toFixed(2)).join(',');
+  let d = 'M' + f(C[0][3]);
+  for (let i = 1; i <= 4; i++) { const [a, c1, c2, b] = C[i % 4]; d += ` L${f(a)} C${f(c1)} ${f(c2)} ${f(b)}`; }
+  return d + ' Z';
+}
+function shape(s) {
+  const pts = BASE.C.flat().map(p => toLocal(p, s)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return { d: pathOf(BASE.C, s), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+}
+// The ball: same area as the cursor, centred on its centre of mass, built from 4 quarter arcs so every
+// point of the cursor outline has a partner on the ball (tip -> left, wings -> top/bottom, notch -> right).
+const BALL_O = [55, 0], BALL_R = 33, KAPPA = .5523;
+function morphCorners(m, spin, wob, pulse) {
+  const [ox, oy] = BALL_O, c = Math.cos(spin), sn = Math.sin(spin);
+  const pt = a => [ox + BALL_R * Math.cos(a) * (1 + wob), oy + BALL_R * Math.sin(a) * (1 - wob)];
+  const tg = a => [-BALL_R * Math.sin(a) * (1 + wob), BALL_R * Math.cos(a) * (1 - wob)];
+  return BASE.C.map((cc, i) => {
+    const a0 = (180 + 90 * i - 45) * Math.PI / 180, a1 = a0 + Math.PI / 2;
+    const A = pt(a0), B = pt(a1), t0 = tg(a0), t1 = tg(a1);
+    const ball = [A, [A[0] + KAPPA * t0[0], A[1] + KAPPA * t0[1]], [B[0] - KAPPA * t1[0], B[1] - KAPPA * t1[1]], B];
+    return cc.map((p, k) => {
+      const q = ball[k];
+      const dx = (p[0] + (q[0] - p[0]) * m - ox) * pulse, dy = (p[1] + (q[1] - p[1]) * m - oy) * pulse;
+      return [ox + dx * c - dy * sn, oy + dx * sn + dy * c];
+    });
+  });
+}
+
+/* ---------- parameters ---------- */
+const DEF = { tipHz: 9, tipZ: .85, swHz: 2.4, swZ: .36, gain: .008, drag: .08, maxDeg: 38, tagHz: 7, tether: 18, size: 40, halo: 1 };
+const SL = [
+  ['tipHz', 'Tip spring', 2, 20, .1, ' Hz'], ['tipZ', 'Tip damping', .3, 1.2, .01, ''],
+  ['swHz', 'Swing frequency', .6, 6, .1, ' Hz'], ['swZ', 'Swing damping', .05, 1.2, .01, ''],
+  ['drag', 'Drag (trails while moving)', 0, .2, .002, ''], ['gain', 'Inertia (kick on start/stop)', 0, .04, .001, ''],
+  ['maxDeg', 'Max swing', 0, 70, 1, '°'],
+  ['tagHz', 'Tag spring', 1, 15, .1, ' Hz'], ['tether', 'Tag tether', 0, 80, 1, ' px'],
+  ['size', 'Cursor size', 24, 110, 1, ' px'], ['halo', 'Halo', 0, 2, .05, '×']];
+const PRESETS = {
+  Default: DEF,
+  Precise: { tipHz: 14, tipZ: 1, swHz: 3.2, swZ: .6, gain: .004, drag: .04, maxDeg: 18, tagHz: 10, tether: 10 },
+  Floaty: { tipHz: 5, tipZ: .8, swHz: 1.4, swZ: .25, gain: .012, drag: .1, maxDeg: 50, tagHz: 3.5, tether: 40 },
+  Bouncy: { tipHz: 8, tipZ: .55, swHz: 2.8, swZ: .14, gain: .014, drag: .06, maxDeg: 45, tagHz: 6, tether: 24 }};
+const P = { ...DEF };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// saved slider settings carry over, except the size from the earlier, bigger cursor
+const stored = k => JSON.parse(localStorage.getItem(k) || '{}');
+try { const { size, ...older } = stored('agent-cursor-params-2'); Object.assign(P, older, stored('agent-cursor-params-3')); } catch (e) {}
+if (reduced && !localStorage.getItem?.('agent-cursor-params-2') && !localStorage.getItem?.('agent-cursor-params-3')) { P.gain = 0; P.drag = 0; $('rm').hidden = false; }
+const save = () => { try { localStorage.setItem('agent-cursor-params-3', JSON.stringify(P)); } catch (e) {} };
+const fmt = (k, v) => { const s = SL.find(x => x[0] === k); return (s[4] < .01 ? v.toFixed(3) : s[4] < 1 ? (+v).toFixed(s[4] < .1 ? 2 : 1) : Math.round(v)) + s[5]; };
+$('sliders').innerHTML = SL.map(([k, l, a, b, st]) =>
+  `<div class="sl"><label for="p_${k}">${l}</label><output id="o_${k}"></output><input type="range" id="p_${k}" min="${a}" max="${b}" step="${st}"></div>`).join('');
+function syncSliders() { for (const [k] of SL) { $('p_' + k).value = P[k]; $('o_' + k).textContent = fmt(k, P[k]); } }
+for (const [k] of SL) $('p_' + k).addEventListener('input', e => { P[k] = +e.target.value; $('o_' + k).textContent = fmt(k, P[k]); if (k === 'size') build(); save(); });
+$('presets').innerHTML = Object.keys(PRESETS).map(n => `<button class="btn" data-p="${n}">${n}</button>`).join('') + '<button class="btn" id="copy">Copy settings</button>';
+$('presets').addEventListener('click', e => {
+  const n = e.target.dataset.p;
+  if (n) { Object.assign(P, PRESETS[n]); syncSliders(); build(); save(); }
+});
+$('copy').addEventListener('click', async e => {
+  const t = JSON.stringify(P, null, 2);
+  try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copied'; } catch (_) { e.target.textContent = 'Copy blocked'; }
+  setTimeout(() => e.target.textContent = 'Copy settings', 1400);
+});
+syncSliders();
+
+/* ---------- DOM ---------- */
+const stage = $('stage'), cur = $('cur'), haloEl = $('halo'), bodyEl = $('body'), badgeEl = $('badge');
+const tagEl = $('tag'), ringEl = $('ring'), capsEl = $('caps'), menuEl = $('menu'), dragSvg = $('drag'), dragPath = $('dragPath'), dragO = $('dragO');
+const ghosts = [...document.querySelectorAll('.ghost')], ask = $('ask'), book = $('book'), result = $('result'), spark = $('spark'), hint = $('hint');
+let G = {};
+function build() {
+  const s = P.size / 100, { d, box } = shape(s);
+  const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, M = Math.max(box[2] - box[0], box[3] - box[1]);
+  const R = Math.ceil(2.4 * P.size + 40), vb = `viewBox="${-R} ${-R} ${2 * R} ${2 * R}" width="${2 * R}" height="${2 * R}" style="position:absolute;left:${-R}px;top:${-R}px;overflow:visible"`;
+  const fl = (id, sd) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-R}" y="${-R}" width="${2 * R}" height="${2 * R}"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
+  haloEl.innerHTML = `<svg ${vb}><defs>${fl('hb1', 20 * s)}${fl('hb2', 8 * s)}${fl('hb3', 2.6 * s)}
+    <radialGradient id="aura"><stop offset="0" stop-color="#6fe48a" stop-opacity=".45"/><stop offset=".55" stop-color="#6fe48a" stop-opacity=".12"/><stop offset="1" stop-color="#6fe48a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bglow"><stop offset="0" stop-color="#dcffdc" stop-opacity=".95"/><stop offset=".38" stop-color="#6fe48a" stop-opacity=".55"/><stop offset=".7" stop-color="#90ee90" stop-opacity=".16"/><stop offset="1" stop-color="#90ee90" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="${1.25 * M}" fill="url(#aura)"/>
+    <g id="hPaths">
+    <path d="${d}" fill="#90ee90" stroke="#90ee90" stroke-width="${26 * s}" stroke-linejoin="round" opacity=".39" filter="url(#hb1)"/>
+    <path d="${d}" fill="#6fe48a" stroke="#6fe48a" stroke-width="${12 * s}" stroke-linejoin="round" opacity=".72" filter="url(#hb2)"/>
+    <path d="${d}" fill="#dcffdc" stroke="#dcffdc" stroke-width="${4 * s}" stroke-linejoin="round" opacity="1" filter="url(#hb3)"/></g>
+    <circle id="ballGlow" r="1" fill="url(#bglow)" opacity="0"/></svg>`;
+  bodyEl.innerHTML = `<svg ${vb}><defs>
+    <linearGradient id="bg1" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#dcffdc"/><stop offset=".42" stop-color="#90ee90"/><stop offset="1" stop-color="#46c86a"/></linearGradient>
+    <linearGradient id="sh1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="swg" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#0b5a2c" stop-opacity="0"/><stop offset="1" stop-color="#0b5a2c" stop-opacity=".5"/></linearGradient>
+    <radialGradient id="coreG"><stop offset="0" stop-color="#f6fff6"/><stop offset=".5" stop-color="#f6fff6" stop-opacity=".6"/><stop offset="1" stop-color="#f6fff6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="specG"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <clipPath id="bclip"><path id="pClip" d="${d}"/></clipPath></defs>
+    <path id="pOut" d="${d}" fill="none" stroke="#0f5a2e" stroke-opacity=".6" stroke-width="${4.4 * s + 2}" stroke-linejoin="round"/>
+    <path id="pRim" d="${d}" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="${4.4 * s}" stroke-linejoin="round"/>
+    <path id="pBody" d="${d}" fill="url(#bg1)"/><path id="pSheen" d="${d}" fill="url(#sh1)"/>
+    <g id="ballG" clip-path="url(#bclip)" opacity="0"><path id="pSwirl" d="${d}" fill="url(#swg)"/>
+      <ellipse id="core0" fill="url(#coreG)"/><ellipse id="core1" fill="url(#coreG)"/><ellipse id="core2" fill="url(#coreG)"/><ellipse id="spec" fill="url(#specG)"/></g>
+    <path id="pEdge" d="${d}" fill="none" stroke="#0b5a2c" stroke-opacity=".25" stroke-width="${.9 * s}"/></svg>`;
+  for (const g of ghosts) g.innerHTML = `<svg ${vb}><path d="${d}" fill="#90ee90"/></svg>`;
+  const bd = Math.max(16, 30 * s);
+  badgeEl.style.cssText = `position:absolute;left:${74 * s - bd / 2}px;top:${26 * s - bd / 2}px;width:${bd}px;height:${bd}px`;
+  const rr = 26 * s;
+  ringEl.style.width = ringEl.style.height = 2 * rr + 'px';
+  G = { s, rr, bd, d, morphed: true, paths: ['pOut', 'pRim', 'pBody', 'pSheen', 'pEdge', 'pClip', 'pSwirl'].map($),
+        ballG: $('ballG'), cores: [0, 1, 2].map(i => $('core' + i)), spec: $('spec'), swg: $('swg'), sheen: $('pSheen'),
+        hPaths: $('hPaths'), ballGlow: $('ballGlow') };
+  drawForge(0, 0, 0, 1);
+  setBadge(badgeKind);
+}
+let badgeKind = '';
+function setBadge(k) {
+  badgeKind = k;
+  badgeEl.className = k;
+  badgeEl.innerHTML = k === 'done'
+    ? `<svg width="${G.bd * .55}" height="${G.bd * .55}" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 6.6 11.6 12.9 4.6"/></svg>`
+    : k === 'needs' ? `<svg width="${G.bd * .55}" height="${G.bd * .55}" viewBox="0 0 16 16"><path d="M8 2.8v6.6" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="8" cy="12.8" r="1.6" fill="#fff"/></svg>` : '';
+}
+build();
+
+/* ---------- thinking: forge into a ball, spin, unfold onto the same hotspot ---------- */
+const FORGE = .45, SPIN_W = TAU * 1.65;
+const F = { phase: 'idle', t0: 0, psi: 0, psiU: 0, landAt: -9 };
+function drawForge(m, spin, wob, pulse) {
+  if (m <= 0 && !G.morphed) return;
+  const s = G.s, d = m <= 0 ? G.d : pathOf(morphCorners(m, spin, wob, pulse), s);
+  for (const p of G.paths) p.setAttribute('d', d);
+  G.morphed = m > 0;
+  G.ballG.setAttribute('opacity', (m ** 1.5).toFixed(3));
+  G.sheen.setAttribute('opacity', (1 - .6 * m).toFixed(3));
+  G.hPaths.setAttribute('opacity', (1 - m).toFixed(3));
+  const [bx, by] = toLocal(BALL_O, s), R = BALL_R * s * pulse;
+  G.ballGlow.setAttribute('cx', bx); G.ballGlow.setAttribute('cy', by); G.ballGlow.setAttribute('r', (2.5 * R).toFixed(2));
+  G.ballGlow.setAttribute('opacity', m.toFixed(3));
+  if (m <= 0) return;
+  const deg = spin * 180 / Math.PI;
+  G.swg.setAttribute('x1', bx - R); G.swg.setAttribute('x2', bx + R); G.swg.setAttribute('y1', by); G.swg.setAttribute('y2', by);
+  G.swg.setAttribute('gradientTransform', `rotate(${deg.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)})`);
+  [[0, .95], [.45, .55], [.9, .28]].forEach(([lag, a], i) => {
+    const ca = spin - lag, ex = bx + .44 * R * Math.cos(ca), ey = by + .44 * R * Math.sin(ca), e = G.cores[i];
+    e.setAttribute('cx', ex.toFixed(2)); e.setAttribute('cy', ey.toFixed(2)); e.setAttribute('rx', (.42 * R).toFixed(2)); e.setAttribute('ry', (.2 * R).toFixed(2));
+    e.setAttribute('transform', `rotate(${(ca * 180 / Math.PI + 90).toFixed(1)} ${ex.toFixed(2)} ${ey.toFixed(2)})`); e.setAttribute('opacity', a);
+  });
+  const hx = bx - .32 * R, hy = by - .40 * R;
+  G.spec.setAttribute('cx', hx); G.spec.setAttribute('cy', hy); G.spec.setAttribute('rx', .34 * R); G.spec.setAttribute('ry', .18 * R);
+  G.spec.setAttribute('transform', `rotate(-32 ${hx.toFixed(2)} ${hy.toFixed(2)})`);
+}
+// returns { m, spin, wob, pulse, land } for this frame
+function forgeStep(t, dt, thinking) {
+  if (F.phase === 'idle' && thinking) { F.phase = 'forge'; F.t0 = t; F.psi = 0; }
+  if (F.phase === 'forge' && t >= F.t0 + FORGE) F.phase = 'spin';
+  if (F.phase === 'spin' && !thinking) {
+    // wait for the phase that lets constant deceleration over FORGE end exactly on a whole turn
+    const need = SPIN_W * FORGE / 2, k = Math.ceil((F.psi + need) / TAU);
+    F.phase = 'wait'; F.psiU = k * TAU - need; F.tu = t + (F.psiU - F.psi) / SPIN_W;
+  }
+  if (F.phase === 'wait' && thinking) F.phase = 'spin';
+  if (F.phase === 'wait' && t >= F.tu) { F.phase = 'unforge'; F.t0 = F.tu; }
+  if (F.phase === 'unforge' && thinking) { F.phase = 'forge'; F.t0 = t - FORGE * .5; }
+  if (F.phase === 'unforge' && t >= F.t0 + FORGE) { F.phase = 'idle'; F.psi = 0; F.landAt = t; }
+  let m = 0;
+  if (F.phase === 'forge') { const u = (t - F.t0) / FORGE; m = ease(u); F.psi += SPIN_W * ease(u) * dt; }
+  else if (F.phase === 'spin' || F.phase === 'wait') { m = 1; F.psi += SPIN_W * dt; }
+  else if (F.phase === 'unforge') { const s = t - F.t0; m = 1 - ease(s / FORGE); F.psi = F.psiU + SPIN_W * s - SPIN_W * s * s / (2 * FORGE); }
+  const fs = F.phase === 'unforge' ? -9 : F.t0;
+  const pulse = 1 + .035 * Math.sin(TAU * (t - F.t0) / .55) * m * m - .07 * Math.sin(Math.PI * clamp((t - fs) / .2, 0, 1));
+  const land = 1 + .07 * Math.sin(Math.PI * clamp((t - F.landAt + .14) / .4, 0, 1));
+  return { m, spin: F.psi, wob: .04 * m ** 3, pulse, land };
+}
+
+/* ---------- tag ---------- */
+const GL = {
+  agent: '<path d="M8 1.2 9.5 6.5 14.8 8 9.5 9.5 8 14.8 6.5 9.5 1.2 8 6.5 6.5Z" fill="currentColor" stroke="none"/>',
+  moving: '<path d="M2.5 8h10M8.8 4.2 12.6 8l-3.8 3.8"/>',
+  pointing: '<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/>',
+  click: '<circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none"/><path d="M8 1.6v2.1M8 12.3v2.1M1.6 8h2.1M12.3 8h2.1M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M12.5 3.5l-1.4 1.4M4.9 11.1l-1.4 1.4"/>',
+  double: '<circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="4.6"/><circle cx="8" cy="8" r="6.8" stroke-opacity=".55"/>',
+  right: '<path d="M3 4.3h10M3 8h10M3 11.7h6"/>',
+  drag: '<path d="M8 1.8v12.4M1.8 8h12.4M8 1.8 6 3.8M8 1.8l2 2M8 14.2l-2-2M8 14.2l2-2M1.8 8l2-2M1.8 8l2 2M14.2 8l-2-2M14.2 8l-2 2"/>',
+  scroll: '<path d="M4.6 6.2 8 2.8l3.4 3.4M4.6 9.8 8 13.2l3.4-3.4"/>',
+  typing: '<rect x="1.5" y="4" width="13" height="8.2" rx="2"/><path d="M4.4 6.9h.01M6.8 6.9h.01M9.2 6.9h.01M11.6 6.9h.01M5.4 9.7h5.2"/>',
+  thinking: '<circle cx="3.6" cy="8" r="1.5" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/><circle cx="12.4" cy="8" r="1.5" fill="currentColor" stroke="none"/>',
+  done: '<path d="M3.2 8.4 6.6 11.6 12.9 4.6"/>',
+  needs: '<path d="M8 2.8v6.4" stroke-width="2.2"/><circle cx="8" cy="12.6" r="1.3" fill="currentColor" stroke="none"/>'};
+const LB = { agent: 'Agent', moving: 'Moving', pointing: 'Pointing', click: 'Clicking', double: 'Double-clicking', right: 'Right-clicking', drag: 'Dragging', scroll: 'Scrolling', typing: 'Typing', thinking: 'Thinking', done: 'Done', needs: 'Needs you' };
+
+/* ---------- state ---------- */
+const now = () => performance.now() / 1000;
+const S = { x: 0, y: 0, vx: 0, vy: 0, th: 0, thv: 0, tx: 0, ty: 0, tvx: 0, tvy: 0, p: 1, pv: 0, hv: 0 };
+let mode = 'you', mouse = null, move = null, hold = null, bendSign = 1;
+let pressHeld = false, impulseUntil = 0, act = '', actUntil = 0, manual = '', manualUntil = 0;
+let dragging = false, dragStart = null, downAt = null, lastClick = { t: 0, x: 0, y: 0 };
+let shown = '', shownAt = 0, badgeAt = 0, keyAt = -9, scrollDir = 1, menuUntil = 0, busy = false, demoId = 0;
+const hist = [], spk = [];
+function rest() { return [stage.clientWidth * .16, stage.clientHeight * .82]; }
+function arc(a, b, u, bend) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+  const cx = mx - dy * bend, cy = my + dx * bend;
+  return [(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * cx + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * cy + u * u * b[1]];
+}
+function target(t) {
+  if (mode === 'you') return mouse || hold || rest();
+  if (move) return t < move.t0 + move.dur ? arc(move.a, move.b, minJerk((t - move.t0) / move.dur), move.bend) : move.b;
+  return hold || rest();
+}
+{ const [x, y] = rest(); Object.assign(S, { x, y, tx: x, ty: y }); hold = [x, y]; }
+
+function step(dt, t) {
+  const [gx, gy] = target(t);
+  const w = TAU * P.tipHz, z = P.tipZ;
+  const ax = w * w * (gx - S.x) - 2 * z * w * S.vx, ay = w * w * (gy - S.y) - 2 * z * w * S.vy;
+  S.vx += ax * dt; S.vy += ay * dt; S.x += S.vx * dt; S.y += S.vy * dt;
+  // torque at the centre of mass: r x (-c v - m a). Moving right => clockwise: the body trails.
+  const ang = AX + S.th, c = Math.cos(ang), sn = Math.sin(ang);
+  const ap = 9000 * Math.tanh((c * ay - sn * ax) / 9000), vp = 2500 * Math.tanh((c * S.vy - sn * S.vx) / 2500);
+  const rw = TAU * P.swHz;
+  S.thv += (-rw * rw * S.th - 2 * P.swZ * rw * S.thv - P.gain * ap - P.drag * vp) * dt;
+  S.th += S.thv * dt;
+  const lim = 1.5 * P.maxDeg * Math.PI / 180;
+  if (Math.abs(S.th) > lim) { S.th = Math.sign(S.th) * lim; S.thv *= -.3; }
+  // the tag hangs off the tip on a softer spring, tethered
+  const tw = TAU * P.tagHz, tz = .55;
+  S.tvx += (tw * tw * (S.x - S.tx) - 2 * tz * tw * S.tvx) * dt; S.tvy += (tw * tw * (S.y - S.ty) - 2 * tz * tw * S.tvy) * dt;
+  S.tx += S.tvx * dt; S.ty += S.tvy * dt;
+  const sep = Math.hypot(S.tx - S.x, S.ty - S.y);
+  if (sep > P.tether) { S.tx = S.x + (S.tx - S.x) * P.tether / sep; S.ty = S.y + (S.ty - S.y) * P.tether / sep; S.tvx = S.vx; S.tvy = S.vy; }
+  // click press: spring with a small rebound
+  const pt = pressHeld ? .86 : t < impulseUntil ? .84 : 1, pw = TAU * 9, pz = .38;
+  S.pv += (pw * pw * (pt - S.p) - 2 * pz * pw * S.pv) * dt; S.p += S.pv * dt;
+}
+const dev = th => { const m = P.maxDeg * Math.PI / 180; return m > 0 ? m * Math.tanh(th / m) : 0; };
+
+/* ---------- effects ---------- */
+function ripple(x, y, delay = 0) {
+  const R = .62 * P.size, el = document.createElement('div');
+  el.className = 'rip';
+  el.style.cssText = `width:${2 * R}px;height:${2 * R}px;left:${x - R}px;top:${y - R}px;opacity:0`;
+  $('fx').insertBefore(el, $('ring'));
+  el.animate([{ transform: 'scale(.12)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }],
+    { duration: reduced ? 300 : 620, delay: delay * 1000, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => el.remove();
+}
+function doAct(a, ms = 650) { act = a; actUntil = now() + ms / 1000; }
+function setManual(m, ms) {
+  manual = m; manualUntil = ms ? now() + ms / 1000 : Infinity;
+  if (m === 'done' || m === 'needs') { setBadge(m); badgeAt = now(); }
+}
+function pressImpulse() { impulseUntil = now() + .075; }
+function rightMenu(x, y) {
+  const w = stage.clientWidth;
+  menuEl.style.left = clamp(x - 146, 8, w - 140) + 'px'; menuEl.style.top = (y + 10) + 'px';
+  menuEl.classList.add('on'); menuUntil = now() + 1.6;
+}
+function hitAt(x, y) {
+  const r = stage.getBoundingClientRect();
+  for (const el of [ask, book]) {
+    const b = el.getBoundingClientRect();
+    if (x + r.left >= b.left - 2 && x + r.left <= b.right + 2 && y + r.top >= b.top - 2 && y + r.top <= b.bottom + 2) return el;
+  }
+  return null;
+}
+function runBook() {
+  if (busy) return;
+  busy = true; book.classList.add('busy'); result.classList.remove('show'); setManual('thinking');
+  setTimeout(() => {
+    busy = false; book.classList.remove('busy');
+    $('resT').textContent = ask.value.trim() ? 'Done: ' + ask.value.trim() : 'Table for 2 booked';
+    result.classList.add('show'); setManual('done', 2400);
+  }, 1300);
+}
+book.addEventListener('click', runBook);
+ask.addEventListener('keydown', e => { if (e.key === 'Enter') runBook(); });
+ask.addEventListener('input', () => result.classList.remove('show'));
+addEventListener('keydown', e => {
+  if (e.key.length === 1 || e.key === 'Backspace') { if (e.target === ask || stage.matches(':hover')) { keyAt = now(); doAct('typing', 700); } }
+});
+
+/* ---------- pointer input ---------- */
+const pos = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+stage.addEventListener('pointermove', e => {
+  if (mode !== 'you') return;
+  mouse = pos(e); hint.style.opacity = 0;
+  if (downAt && !dragging && Math.hypot(mouse[0] - downAt[0], mouse[1] - downAt[1]) > 6) { dragging = true; dragStart = downAt; dragSvg.style.opacity = 1; }
+});
+stage.addEventListener('pointerdown', e => {
+  const p = pos(e);
+  if (mode === 'agent') { if (e.button === 0 && !demoId) agentGo(p); return; }
+  if (e.button !== 0) return;
+  mouse = p; downAt = p; pressHeld = true; hint.style.opacity = 0;
+});
+addEventListener('pointerup', e => {
+  if (mode !== 'you' || !downAt) return;
+  pressHeld = false;
+  const p = [S.x, S.y];
+  if (!dragging) {
+    const t = now(), dbl = t - lastClick.t < .32 && Math.hypot(p[0] - lastClick.x, p[1] - lastClick.y) < 12;
+    ripple(p[0], p[1]); doAct(dbl ? 'double' : 'click');
+    lastClick = dbl ? { t: 0, x: 0, y: 0 } : { t, x: p[0], y: p[1] };
+    if (manual === 'needs') manual = '';
+  } else { dragSvg.style.opacity = 0; }
+  dragging = false; downAt = null;
+});
+stage.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const p = mode === 'you' ? pos(e) : [S.x, S.y];
+  ripple(p[0], p[1]); rightMenu(p[0], p[1]); doAct('right', 900);
+});
+stage.addEventListener('wheel', e => { e.preventDefault(); scrollDir = Math.sign(e.deltaY) || 1; doAct('scroll', 450); }, { passive: false });
+
+/* ---------- agent driving ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function moveTo(b) {
+  const t = now(), a = target(t), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const dur = .30 + .15 * Math.log2(1 + d / 36);
+  bendSign = -bendSign;
+  move = { t0: t, dur, a, b, bend: .14 * bendSign }; hold = b;
+  return sleep(dur * 1000);
+}
+async function agentClick(p) {
+  pressImpulse(); ripple(p[0], p[1]); doAct('click');
+  const el = hitAt(p[0], p[1]);
+  if (el === ask) ask.focus({ preventScroll: true });
+  if (el === book) runBook();
+}
+let goId = 0;
+async function agentGo(p) {
+  const my = ++goId;
+  await moveTo(p);
+  if (my !== goId) return;
+  await sleep(150);
+  if (my === goId) agentClick(p);
+}
+const center = (el, fx = .5) => { const r = stage.getBoundingClientRect(), b = el.getBoundingClientRect(); return [b.left - r.left + b.width * fx, b.top - r.top + b.height / 2]; };
+async function demo() {
+  const my = ++demoId, ok = () => { if (my !== demoId) throw 0; };
+  setMode('agent'); $('play').textContent = 'Stop demo';
+  try {
+    ask.value = ''; result.classList.remove('show'); manual = '';
+    await moveTo(center(ask, .72)); ok(); await sleep(180); ok();
+    agentClick(target(now())); await sleep(320); ok();
+    const text = 'Book a table for 2 at 7:30';
+    for (const ch of text) { ask.value += ch; keyAt = now(); doAct('typing', 400); await sleep(45 + Math.random() * 40 + (ch === ' ' ? 70 : 0)); ok(); }
+    await sleep(280); ok();
+    await moveTo(center(book)); ok(); await sleep(320); ok();
+    agentClick(target(now())); await sleep(2800); ok();
+    ask.blur(); await moveTo(rest()); ok(); await sleep(400);
+  } catch (e) {}
+  if (my === demoId) { demoId = 0; $('play').textContent = 'Play demo'; }
+}
+$('play').addEventListener('click', () => { if (demoId) { demoId = 0; $('play').textContent = 'Play demo'; } else demo(); });
+function setMode(m) {
+  if (m === mode) return;
+  if (m === 'agent') { hold = [S.x, S.y]; move = null; }
+  else { demoId = 0; goId++; $('play').textContent = 'Play demo'; if (!mouse) mouse = [S.x, S.y]; }
+  mode = m;
+  $('mYou').setAttribute('aria-pressed', m === 'you'); $('mAgent').setAttribute('aria-pressed', m === 'agent');
+  stage.classList.toggle('agent', m === 'agent');
+  stage.classList.toggle('hide', m === 'you' && !$('showMine').checked);
+  hint.textContent = m === 'you' ? 'Move your mouse here · click · drag · scroll · type' : 'Click anywhere: the agent goes there and clicks';
+  hint.style.opacity = 1;
+}
+$('mYou').addEventListener('click', () => setMode('you'));
+$('mAgent').addEventListener('click', () => setMode('agent'));
+$('showMine').addEventListener('change', () => stage.classList.toggle('hide', mode === 'you' && !$('showMine').checked));
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => {
+  stage.classList.remove('light', 'dark', 'busy'); stage.classList.add(b.dataset.bg);
+  document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+
+/* ---------- action buttons ---------- */
+const ACTS = [
+  ['Click', () => { pressImpulse(); ripple(S.x, S.y); doAct('click'); }],
+  ['Double-click', () => { pressImpulse(); ripple(S.x, S.y); ripple(S.x, S.y, .14); setTimeout(pressImpulse, 140); doAct('double', 800); }],
+  ['Right-click', () => { pressImpulse(); ripple(S.x, S.y); rightMenu(S.x, S.y); doAct('right', 1000); }],
+  ['Scroll', () => { let k = 0; const id = setInterval(() => { scrollDir = k < 4 ? 1 : -1; doAct('scroll', 300); if (++k > 7) clearInterval(id); }, 110); }],
+  ['Type', () => { let k = 0; const id = setInterval(() => { keyAt = now(); doAct('typing', 400); if (++k > 9) clearInterval(id); }, 75); }],
+  ['Thinking', () => setManual('thinking', 2600)],
+  ['Done', () => setManual('done', 2400)],
+  ['Needs you', () => manual === 'needs' ? (manual = '') : setManual('needs')],
+  ['Idle', () => { manual = ''; act = ''; }]];
+$('acts').innerHTML = ACTS.map(([l], i) => `<button data-i="${i}">${l}</button>`).join('');
+$('acts').addEventListener('click', e => { const i = e.target.dataset.i; if (i !== undefined) ACTS[i][1](); });
+
+/* ---------- frame ---------- */
+let last = now(), sw = 0;
+function sizeSpark() { const d = devicePixelRatio || 1; spark.width = spark.clientWidth * d; spark.height = spark.clientHeight * d; }
+const ro = new ResizeObserver(sizeSpark); ro.observe(spark);
+function frame() {
+  const t = now(), el = Math.min(t - last, .05); last = t;
+  const n = Math.max(1, Math.round(el * 1000)), dt = el / n;
+  for (let i = 0; i < n; i++) { step(dt, t - el + dt * (i + 1)); hist.push([S.x, S.y, S.th]); }
+  if (hist.length > 60) hist.splice(0, hist.length - 60);
+  if (manual && t > manualUntil) manual = '';
+  const sp = Math.hypot(S.vx, S.vy), spn = Math.min(1, sp / 1600);
+  const hover = hitAt(S.x, S.y);
+  S.hv += ((hover ? 1 : 0) - S.hv) * (1 - Math.exp(-el / .06));
+  book.classList.toggle('hov', hover === book);
+
+  // which action the tag reports
+  const fg = forgeStep(t, el, manual === 'thinking');
+  let st = manual || (dragging ? 'drag' : t < actUntil ? act : S.hv > .5 ? 'pointing' : sp > 260 ? 'moving' : 'agent');
+  if (F.phase === 'wait' || (F.phase === 'unforge' && t - F.t0 < FORGE * .6)) st = 'thinking';
+  if (st !== shown) {
+    shown = st; shownAt = t;
+    tagEl.className = st === 'done' || st === 'needs' ? st : '';
+    tagEl.firstElementChild.innerHTML = GL[st]; tagEl.lastElementChild.textContent = LB[st];
+  }
+  const age = t - shownAt, pop = .9 + .1 * springStep(age, 5.5, .55);
+  tagEl.style.transform = `translate(${(S.tx + .40 * P.size).toFixed(1)}px,${(S.ty + .92 * P.size).toFixed(1)}px) scale(${pop.toFixed(4)})`;
+  tagEl.style.opacity = Math.min(1, .2 + age / .12);
+
+  // body: pivot at the tip
+  const deg = dev(S.th) * 180 / Math.PI;
+  cur.style.transform = `translate(${S.x.toFixed(2)}px,${S.y.toFixed(2)}px) rotate(${deg.toFixed(2)}deg) scale(${(S.p * fg.land).toFixed(4)})`;
+  drawForge(fg.m, fg.spin, fg.wob, fg.pulse);
+  let glow = 1 + .10 * Math.sin(TAU * t / 1.8) + .35 * spn + .30 * S.hv + .16 * Math.exp(-(t - keyAt) / .09) + .3 * fg.m;
+  haloEl.style.opacity = clamp(glow / 1.3 * P.halo, 0, 1).toFixed(3);
+  ghosts.forEach((g, k) => {
+    const h = hist[Math.max(0, hist.length - 1 - (k + 1) * 6)];
+    const a = spn > .04 && fg.m < .05 ? .26 * spn * (1 - (k + 1) / 5) : 0;
+    g.style.opacity = a.toFixed(3);
+    if (a > 0) g.style.transform = `translate(${h[0].toFixed(2)}px,${h[1].toFixed(2)}px) rotate(${(dev(h[2]) * 180 / Math.PI).toFixed(2)}deg)`;
+  });
+  const bOn = (st === 'done' || st === 'needs') && F.phase === 'idle';
+  if (bOn && badgeKind !== st) { setBadge(st); badgeAt = t; }
+  badgeEl.style.transform = `scale(${bOn ? Math.max(0, springStep(t - Math.max(badgeAt, F.landAt) - .04, 4.2, .42)).toFixed(4) : 0})`;
+  ringEl.style.opacity = (S.hv * .9 * (1 - fg.m)).toFixed(3);
+  ringEl.style.transform = `translate(${(S.x - G.rr).toFixed(1)}px,${(S.y - G.rr).toFixed(1)}px)`;
+  const scrolling = st === 'scroll';
+  capsEl.classList.toggle('on', scrolling); capsEl.classList.toggle('up', scrollDir < 0); capsEl.classList.toggle('dn', scrollDir > 0);
+  capsEl.style.transform = `translate(${(S.x - P.size - 11).toFixed(1)}px,${(S.y - .4 * P.size).toFixed(1)}px)`;
+  if (t > menuUntil) menuEl.classList.remove('on');
+  if (dragging && dragStart) {
+    const [sx, sy] = dragStart, mx = (sx + S.x) / 2, my = (sy + S.y) / 2;
+    dragPath.setAttribute('d', `M${sx},${sy} Q${mx - (S.y - sy) * .15},${my + (S.x - sx) * .15} ${S.x.toFixed(1)},${S.y.toFixed(1)}`);
+    dragO.setAttribute('cx', sx); dragO.setAttribute('cy', sy);
+  }
+
+  // live readout
+  spk.push([t, deg]); while (spk.length && spk[0][0] < t - 4) spk.shift();
+  if (++sw % 2 === 0) {
+    $('rA').textContent = deg.toFixed(1) + '°'; $('rS').textContent = Math.round(sp);
+    const c = spark.getContext('2d'), W = spark.width, H = spark.height, d = devicePixelRatio || 1, mx = Math.max(10, P.maxDeg);
+    c.clearRect(0, 0, W, H);
+    c.strokeStyle = getComputedStyle(spark).color; c.globalAlpha = .45; c.setLineDash([3 * d, 3 * d]); c.lineWidth = d;
+    c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.strokeStyle = '#2fae5c'; c.lineWidth = 2 * d; c.beginPath();
+    spk.forEach(([tt, v], i) => { const x = W - (t - tt) / 4 * W, y = H / 2 - v / mx * (H / 2 - 4 * d); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.stroke();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (location.hash === '#demo') setTimeout(demo, 500);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

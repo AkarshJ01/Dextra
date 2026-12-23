@@ -1,0 +1,106 @@
+/* The WorkAgent cursors (cursors.js): the name tag, the chat text and the effects around the cursor.
+   Each design sets its own type and colours; the shapes themselves are drawn in cursors.js. */
+
+.wac {
+  --line: #2fae5c;                     /* ripple, ring, scroll capsule */
+  --line-soft: rgba(144, 238, 144, 0.25);
+  --ink: #0c3b20;                      /* text in the chat */
+  --hint: #2a6040;
+  --send: #14532d; --send-ink: #e9ffec;
+  --type: 500 15px/22px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --tag: linear-gradient(180deg, #c9fbcf, #8beb95); --tag-ink: #0c3b20; --tag-radius: 999px;
+  --tag-type: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --tag-edge: 0 0 0 1.5px rgba(255, 255, 255, 0.95), 0 0 0 2.25px rgba(15, 90, 46, 0.45), 0 5px 14px rgba(15, 90, 46, 0.28);
+  position: absolute; inset: 0; pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+.wac[data-cursor="ember"] {
+  --line: #e4561b; --line-soft: rgba(255, 150, 70, 0.26);
+  --ink: #4a1402; --hint: #7a2c0c; --send: #6d1d02; --send-ink: #fff0d6;
+  --type: 600 15px/22px ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --tag: linear-gradient(180deg, #ffdca0, #ffab5e); --tag-ink: #4a1402;
+  --tag-type: 700 12px/1 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --tag-edge: 0 0 0 1.5px rgba(255, 250, 240, 0.95), 0 0 0 2.25px rgba(143, 37, 3, 0.45), 0 5px 14px rgba(143, 37, 3, 0.3);
+}
+.wac[data-cursor="neon"] {
+  --line: #35c6ea; --line-soft: rgba(255, 79, 203, 0.16);
+  --ink: #eafcff; --hint: #a9b4e6; --send: linear-gradient(135deg, #5ff4ff, #ff7bdb); --send-ink: #12102c;
+  --type: 500 14px/22px ui-monospace, "SF Mono", Menlo, monospace;
+  --tag: #171536; --tag-ink: #dffaff; --tag-radius: 3px;
+  --tag-type: 500 11.5px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  --tag-edge: 0 0 0 1.5px #62d9f7, 0 0 10px rgba(88, 200, 255, 0.55), 0 5px 14px rgba(9, 10, 28, 0.35);
+}
+.wac[data-cursor="airmail"] {
+  --line: #2f62b8; --line-soft: rgba(125, 179, 255, 0.2);
+  --ink: #1b2f54; --hint: #5a6c8e; --send: #24406f; --send-ink: #fff;
+  --type: 500 16px/22px ui-serif, "New York", Georgia, serif;
+  --tag: #fff; --tag-ink: #1b2f54; --tag-radius: 2px;
+  --tag-type: 600 12.5px/1 ui-serif, "New York", Georgia, serif;
+  --tag-edge: 0 0 0 1px #24406f, 0 4px 9px rgba(20, 41, 79, 0.3);
+}
+.wac[data-cursor="arcade"] {
+  --line: #1d1430; --line-soft: rgba(255, 212, 46, 0.45);
+  --ink: #1d1430; --hint: #614a10; --send: #1d1430; --send-ink: #ffd42e;
+  --type: 400 14px/22px Monaco, Menlo, monospace;
+  --tag: #ffd42e; --tag-ink: #1d1430; --tag-radius: 0px;
+  --tag-type: 400 12px/1 Monaco, Menlo, monospace;
+  --tag-edge: 0 0 0 2.5px #1d1430, 5px 5px 0 2.5px rgba(29, 20, 48, 0.3);
+}
+
+.wac > *, .wac-cur > * { position: absolute; left: 0; top: 0; }
+.wac-cur, .wac-ghost { will-change: transform; transform-origin: 0 0; }
+.wac-halo { will-change: opacity; }
+.wac-halo svg, .wac-body svg, .wac-ghost svg { position: absolute; overflow: visible; }
+
+/* ---------------------------------------------------------------- effects */
+.wac-rip { border-radius: 50%; border: 2px solid var(--line); background: var(--line-soft); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75); }
+.wac-ring { border-radius: 50%; border: 2px dashed var(--line); background: var(--line-soft); }
+.wac-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 3px; background: var(--line); }
+.wac-caps {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 22px; height: 50px; padding: 5px 0;
+  border-radius: 11px; background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 0 12px var(--line-soft); opacity: 0; transition: opacity 0.18s;
+}
+.wac-caps.on { opacity: 1; }
+.wac-caps svg { fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.3; transition: opacity 0.1s; }
+.wac-caps.up .u, .wac-caps.dn .d { opacity: 1; }
+.wac-caps b { width: 3.5px; height: 8px; border-radius: 2px; background: var(--line); }
+.wac[data-cursor="arcade"] :is(.wac-rip, .wac-ring, .wac-ring::after, .wac-caps, .wac-caps b, .wac-badge) { border-radius: 0; }
+
+.wac-badge { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; color: #fff; transform: scale(0); }
+.wac-badge svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.wac-badge.done { background: linear-gradient(#22a855, #15803d); box-shadow: 0 0 12px rgba(21, 128, 61, 0.5); }
+.wac-badge.needs { background: linear-gradient(#fcd34d, #f59e0b); color: #3b2300; box-shadow: 0 0 16px rgba(245, 158, 11, 0.55); }
+
+/* ---------------------------------------------------------------- name tag */
+.wac-tag {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: var(--tag-radius); transform-origin: 0 0;
+  background: var(--tag); color: var(--tag-ink); font: var(--tag-type); white-space: nowrap; box-shadow: var(--tag-edge);
+}
+.wac-tag span { max-width: 320px; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.wac-tag svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* These two mean the same thing in every design, so they look the same in every design. */
+.wac .wac-tag.done { background: linear-gradient(180deg, #188a45, #126b35); color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92), 0 5px 14px rgba(18, 107, 53, 0.4); }
+.wac .wac-tag.needs { background: linear-gradient(180deg, #fcd34d, #f59e0b); color: #3b2300; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92), 0 5px 14px rgba(245, 158, 11, 0.4); }
+
+/* ---------------------------------------------------------------- chat: the text on the unfolded cursor */
+.wac-chat { box-sizing: border-box; display: flex; align-items: flex-end; gap: 10px; padding: 14px 11px 14px 20px; overflow: hidden; pointer-events: auto; }
+.wac.demo .wac-chat { pointer-events: none; }
+.wac-chat textarea {
+  flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; outline: 0; background: none; resize: none; overflow: hidden auto;
+  font: var(--type); color: var(--ink); caret-color: var(--ink); -webkit-user-select: text; user-select: text;
+}
+.wac-chat textarea::placeholder { color: var(--hint); opacity: 1; }
+.wac-chat textarea::selection { background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.wac-chat textarea::-webkit-scrollbar { display: none; }
+.wac-send {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px 0; padding: 0; border: 0;
+  border-radius: 50%; background: var(--send); color: var(--send-ink); opacity: 0.45; transition: opacity 0.12s, transform 0.12s;
+}
+.wac-send.ready { opacity: 1; }
+.wac-send.ready:active { transform: scale(0.92); }
+.wac-send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.wac[data-cursor="neon"] .wac-send { border-radius: 4px; }
+.wac[data-cursor="airmail"] .wac-send { border-radius: 3px; }
+.wac[data-cursor="airmail"] .wac-chat { padding: 16px 14px 16px 20px; }
+.wac[data-cursor="ember"] .wac-chat { padding: 15px 12px 15px 22px; }
+.wac[data-cursor="arcade"] .wac-send { border-radius: 0; }
+.wac[data-cursor="arcade"] .wac-chat { padding-left: 18px; }

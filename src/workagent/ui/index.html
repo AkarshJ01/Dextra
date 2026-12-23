@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>WorkAgent</title>
+<link rel="stylesheet" href="cursors.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Home: recent captures -->
+  <section id="home" class="view" hidden>
+    <div class="home-inner">
+      <header class="home-head">
+        <div>
+          <h1>Captures</h1>
+          <p>Press <kbd class="hotkey">⇧⌘Space</kbd> in any app to capture the screen your pointer is on.</p>
+        </div>
+        <button class="btn" data-cmd="openFolder" id="show-folder">Show in Finder</button>
+      </header>
+
+      <!-- Only what needs attention: a missing permission, models still loading, a shortcut that is taken -->
+      <ul class="notices" id="notices"></ul>
+
+      <div id="recents" class="recents"></div>
+
+      <div id="recents-empty" class="blank" hidden>
+        <h2>No captures yet</h2>
+        <p>A capture shows a box around everything you can click, and what each one does.
+          This window hides while the picture is taken.</p>
+        <div class="blank-actions">
+          <button class="btn primary" data-cmd="capture">Capture now</button>
+          <button class="btn" data-cmd="captureDelayed">Capture in 3 seconds</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cursor: how the agent's cursor and its chat look -->
+  <section id="cursors" class="view" hidden>
+    <div class="home-inner">
+      <header class="home-head">
+        <div>
+          <h1>Cursor</h1>
+          <p>Press <kbd class="task-hotkey">⇧⌘C</kbd> in any app to call it. Type what you want done and press Return.</p>
+        </div>
+        <button class="btn" data-cmd="giveTask">Call it now</button>
+      </header>
+      <div id="cur-stage">
+        <span class="cur-target" aria-hidden="true">Calendar</span>
+        <div id="cur-live" aria-hidden="true"></div>
+        <button class="btn" id="cur-replay" hidden>Play again</button>
+      </div>
+      <div id="cur-tiles" role="radiogroup" aria-label="Cursor design"></div>
+    </div>
+  </section>
+
+  <!-- Capture viewer -->
+  <section id="viewer" class="view" hidden>
+    <div id="stage-wrap" tabindex="-1">
+      <div id="stage">
+        <img id="shot" alt="Screenshot" draggable="false">
+        <svg id="overlay" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <mask id="spot-mask" maskUnits="userSpaceOnUse">
+              <rect id="spot-full" fill="white" />
+              <rect id="spot-hole" fill="black" />
+            </mask>
+          </defs>
+          <g id="boxes"></g>
+          <rect id="spot" mask="url(#spot-mask)" />
+          <rect id="sel-ring" />
+        </svg>
+      </div>
+      <div id="hovercard" hidden></div>
+      <div class="stage-ctl" role="group" aria-label="View">
+        <button id="show-boxes" aria-pressed="true" title="Show or hide boxes (B)"><svg class="mark" viewBox="0 0 12 10" aria-hidden="true"><rect x=".75" y=".75" width="10.5" height="8.5" rx="2"/></svg>Boxes</button>
+        <span class="sep"></span>
+        <button class="sq" data-cmd="zoomOut" title="Zoom out (⌘−)" aria-label="Zoom out">−</button>
+        <button id="zoom-val" data-cmd="fit" title="Fit to window (⌘0)">Fit</button>
+        <button class="sq" data-cmd="zoomIn" title="Zoom in (⌘+)" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <aside id="side">
+      <div class="side-top">
+        <div class="search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+          <input id="search" type="search" placeholder="Search" aria-label="Search elements and actions" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="popup">
+          <select id="cat" aria-label="Element type"></select>
+          <svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3"/></svg>
+        </div>
+      </div>
+      <ol id="list" class="list" role="listbox" aria-label="Elements"></ol>
+      <div id="detail" class="detail"></div>
+    </aside>
+  </section>
+
+  <!-- Settings sheet -->
+  <div id="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
+      <h2 id="settings-title">Settings</h2>
+
+      <section class="setting">
+        <h3>Screenshot</h3>
+        <label class="toggle"><input type="checkbox" id="opt-vision" checked> Show boxes found only by image recognition (dashed)</label>
+        <label class="toggle"><input type="checkbox" id="opt-numbers"> Show element numbers</label>
+      </section>
+
+      <section class="setting">
+        <h3>Shortcuts</h3>
+        <p><kbd class="task-hotkey">⇧⌘C</kbd> calls the cursor, so you can give it a task.
+          <kbd class="hotkey">⇧⌘Space</kbd> captures the screen your pointer is on.</p>
+        <p>To change them, start WorkAgent with different ones:
+          <code>uv run workagent --task-hotkey ctrl+alt+c --hotkey ctrl+alt+u</code></p>
+      </section>
+
+      <section class="setting">
+        <h3>Explain with Claude <span id="cred-status"></span></h3>
+        <p>Sends the screenshot and the element list to Anthropic, only when you press the button.
+          The screenshot includes everything that was visible on screen.</p>
+        <p>To set it up, run <code>ant auth login</code> in Terminal, or paste an API key from the Claude Console.
+          Keys are stored in your login Keychain.</p>
+        <div class="key-row">
+          <input id="api-key" type="password" placeholder="sk-ant-…" aria-label="API key" autocomplete="off" spellcheck="false">
+          <button class="btn" id="save-key">Save key</button>
+          <button class="btn" id="remove-key">Remove key</button>
+        </div>
+      </section>
+
+      <div class="sheet-actions">
+        <button class="btn" data-cmd="openFolder">Open captures folder</button>
+        <button class="btn primary" id="close-sheet">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+<script src="cursors.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

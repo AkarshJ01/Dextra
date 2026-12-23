@@ -1,0 +1,40 @@
+[project]
+name = "workagent"
+version = "0.1.0"
+description = "Background hotkey tool for macOS that boxes every interactable UI element on screen and gives its coordinates"
+readme = "README.md"
+authors = [
+    { name = "AkarshJ1", email = "akarshjaiswal2008@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "anthropic>=2.23.0",
+    "huggingface-hub>=2.8.0",
+    "langchain-core>=1.9.6",
+    "langchain-ollama>=1.2.0",
+    "numpy>=2.5.5",
+    "open-clip-torch>=4.3.0",
+    "pillow>=13.0.0",
+    "pyobjc-core>=13.1",
+    "pyobjc-framework-applicationservices>=13.1",
+    "pyobjc-framework-cocoa>=13.1",
+    "pyobjc-framework-quartz>=13.1",
+    "pyobjc-framework-security>=13.1",
+    "pyobjc-framework-vision>=13.1",
+    "pyobjc-framework-webkit>=13.1",
+    "torch>=2.16.0",
+    "torchvision>=0.29.2",
+    "ultralytics>=8.4.251",
+]
+
+[project.scripts]
+workagent = "workagent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
