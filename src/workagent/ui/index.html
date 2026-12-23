@@ -57,6 +57,21 @@
     </div>
   </section>
 
+  <!-- Model: which local model carries out tasks -->
+  <section id="model" class="view" hidden>
+    <div class="home-inner narrow">
+      <header class="home-head">
+        <div>
+          <h1 id="model-title">Model</h1>
+          <p>Carries out what you ask the cursor to do. It runs on this Mac, through Ollama.</p>
+        </div>
+      </header>
+      <div id="models" role="radiogroup" aria-labelledby="model-title"></div>
+      <div id="models-blank" class="blank" hidden></div>
+      <p id="models-note" hidden>Text-only models work from the names of buttons and links, so they struggle in apps that don’t provide them.</p>
+    </div>
+  </section>
+
   <!-- Capture viewer -->
   <section id="viewer" class="view" hidden>
     <div id="stage-wrap" tabindex="-1">

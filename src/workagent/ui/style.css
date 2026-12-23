@@ -200,6 +200,38 @@ kbd {
 #show-boxes[aria-pressed="true"] .mark { stroke: var(--accent); }
 #show-boxes[aria-pressed="false"] .mark { opacity: 0.5; }
 
+/* ---------------------------------------------------------------- model
+   Each bar is this Mac's memory; the filled part is what the model takes of it. */
+#model { overflow: auto; }
+.home-inner.narrow { max-width: 824px; }
+#models:not(:empty) { margin-top: 24px; border-radius: 10px; background: var(--raised); box-shadow: 0 0 0 1px var(--line-strong); overflow: hidden; }
+.model {
+  position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) 88px 200px; column-gap: 16px; align-items: center;
+  min-height: 60px; padding: 10px 20px 10px 16px;
+}
+.model + .model::before { content: ""; position: absolute; top: 0; left: 48px; right: 0; height: 1px; pointer-events: none; background: var(--line); }
+.model:hover { background: var(--hover); }
+.model:has(:checked) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.model:has(:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: -3px; }
+.model input {
+  width: 16px; height: 16px; margin: 0; border-radius: 50%; border: 1.5px solid var(--ink-3); outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.model input:checked { border: 5px solid var(--accent); background: white; }
+.model b, .model .full { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model b { font-weight: 600; }
+.model .full { margin-top: 1px; font-size: 12px; color: var(--ink-2); }
+.model .sees { font-size: 12px; color: var(--ink-2); }
+.model .wide { grid-column: 2 / -1; }
+.mem { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mem .bar { display: block; height: 6px; margin-bottom: 5px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.mem .bar i { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); }
+.model:has(:checked) .bar i { background: var(--accent); }
+.mem.tight, .model .gone { color: var(--warn); }
+.model .mem.tight .bar i { background: var(--warn); }
+#models-note { margin-top: 12px; padding: 0 16px; font-size: 12px; color: var(--ink-2); }
+@media (max-width: 800px) { .model { grid-template-columns: 16px minmax(0, 1fr) 72px 150px; column-gap: 12px; } .model + .model::before { left: 44px; } }
+
 /* ---------------------------------------------------------------- viewer: sidebar */
 #side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line-strong); }
 .side-top { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }

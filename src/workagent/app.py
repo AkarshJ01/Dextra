@@ -22,6 +22,7 @@ from PyObjCTools import AppHelper
 from . import claude, permissions, render
 from .config import Settings, parse_args, read_prefs, write_prefs
 from .hotkey import HotKeyError, HotKeyManager, menu_key, pretty_hotkey
+from .models import model_choices
 from .pipeline import CaptureResult, Pipeline
 from .runner import TaskRunner
 from .webui import WebUI, install_main_menu
@@ -71,7 +72,7 @@ class Controller(AppKit.NSObject):
         self.busy = False
         self.last: CaptureResult | None = None
         self.current_doc: dict | None = None
-        self.view = "home"  # what the window shows: home, viewer (a capture) or cursors
+        self.view = "home"  # what the window shows: home, viewer (a capture), cursors or model
         self.explaining: set[str] = set()
         self.models = {"status": "loading", "text": "Loading the detection and icon models…"}
         self.hotkey_error = ""
@@ -153,6 +154,7 @@ class Controller(AppKit.NSObject):
         self.task_item = add("Give WorkAgent a Task…", "giveTask:", key)
         self.task_item.setKeyEquivalentModifierMask_(modifiers)
         add("Choose Cursor…", "chooseCursor:")
+        add("Choose Model…", "chooseModel:")
         menu.addItem_(NSMenuItem.separatorItem())
         key, modifiers = menu_key(self.settings.hotkey)
         add("Capture Screen", "captureNow:", key).setKeyEquivalentModifierMask_(modifiers)
@@ -215,7 +217,12 @@ class Controller(AppKit.NSObject):
     def chooseCursor_(self, sender):
         self.ui.show()
         self.push_state()
-        self._show_cursors()
+        self._show_page("cursors")
+
+    def chooseModel_(self, sender):
+        self.ui.show()
+        self.push_state()
+        self._show_page("model")
 
     def openWindow_(self, sender):
         self.open_window()
@@ -249,9 +256,10 @@ class Controller(AppKit.NSObject):
         self._sync_toolbar()
 
     @objc.python_method
-    def _show_cursors(self) -> None:
-        self.view = "cursors"
-        self.ui.send({"type": "view", "name": "cursors"})
+    def _show_page(self, name: str) -> None:
+        """cursors or model"""
+        self.view = name
+        self.ui.send({"type": "view", "name": name})
         self.ui.set_subtitle("")
         self._sync_toolbar()
 
@@ -279,7 +287,9 @@ class Controller(AppKit.NSObject):
                 self.explain(self.current_doc["id"])
         elif ident == "cursor":
             self.push_state()
-            self._show_cursors()
+            self._show_page("cursors")
+        elif ident == "model":
+            self._show_page("model")
         elif ident == "settings":
             self.push_state()
             self.ui.send({"type": "settings"})
@@ -289,8 +299,8 @@ class Controller(AppKit.NSObject):
         t = msg.get("type")
         if t == "ready":
             self.push_state()
-            if self.view == "cursors":
-                self._show_cursors()
+            if self.view in ("cursors", "model"):
+                self._show_page(self.view)
             elif self.current_doc is not None:
                 self._show_doc(self.current_doc)
             else:
@@ -301,6 +311,10 @@ class Controller(AppKit.NSObject):
             self.trigger(delay=3.0)
         elif t == "cursor":
             self.set_cursor(str(msg.get("id", "")))
+        elif t == "taskModels":
+            self.send_task_models()
+        elif t == "taskModel":
+            self.set_task_model(str(msg.get("name", "")))
         elif t == "giveTask":
             self.task_or_stop()
         elif t == "recents":
@@ -371,6 +385,24 @@ class Controller(AppKit.NSObject):
             self.ui.send({"type": "toast", "text": f"Couldn't save your choice: {e}"})
         self.runner.overlay.set_design(name)
         self.push_state()
+
+    @objc.python_method
+    def send_task_models(self) -> None:
+        """Tell the window which models Ollama has. Ollama can take a moment, so it is asked on another thread."""
+        def work():
+            found = model_choices()
+            AppHelper.callAfter(lambda: self.ui.send({"type": "taskModels", "chosen": self.settings.model, **found}))
+
+        threading.Thread(target=work, name="task-models", daemon=True).start()
+
+    @objc.python_method
+    def set_task_model(self, name: str) -> None:
+        """Chosen in the window ("" = automatic): the next task uses it, also after a restart."""
+        self.settings.model = name
+        try:
+            write_prefs(model=name)
+        except OSError as e:
+            self.ui.send({"type": "toast", "text": f"Couldn't save your choice: {e}"})
 
     @objc.python_method
     def _task_done(self, out) -> None:
@@ -584,7 +616,7 @@ def _run_image_mode(settings: Settings) -> None:
     ui = WebUI(settings.out_dir, on_message, lambda ident: None)
     ui.show()
     ui.set_subtitle(_subtitle(doc))
-    for ident in ("home", "cursor", "capture", "delay", "explain", "settings"):  # nothing behind them in this mode
+    for ident in ("home", "cursor", "model", "capture", "delay", "explain", "settings"):  # nothing behind them in this mode
         ui.set_item_enabled(ident, False)
     _run_loop()
 
@@ -621,6 +653,7 @@ def main(argv: list[str] | None = None) -> None:
     settings = parse_args(argv)
     if sys.platform != "darwin":
         sys.exit("workagent only runs on macOS")
+    settings.model = settings.model or str(read_prefs().get("model") or "")
     if settings.image is not None:
         _run_image_mode(settings)
         return

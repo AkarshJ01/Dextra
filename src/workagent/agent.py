@@ -499,29 +499,6 @@ def consequence_of_enter(e: Element) -> str:
     return ""
 
 
-# --------------------------------------------------------------------------- the model
-
-
-def choose_model(wanted: str = "") -> tuple[str, set[str]]:
-    """(name, capabilities) of the Ollama model to use. Without ``wanted``: a Gemma that can see."""
-    import ollama
-
-    try:
-        names = [m.model for m in ollama.list().models if m.model]
-    except Exception as e:
-        raise RuntimeError("Ollama isn't running. Open the Ollama app and try again.") from e
-    if wanted:
-        found = next((n for n in names if n == wanted or n.removesuffix(":latest") == wanted), None)
-        if found is None:
-            raise RuntimeError(f"Ollama has no model “{wanted}”. Installed: {', '.join(names) or 'none'}")
-        names = [found]
-    if not names:
-        raise RuntimeError("Ollama has no models yet. Run: ollama pull gemma4:12b-it-q4_K_M")
-    caps = {n: set(ollama.show(n).capabilities or []) for n in names}
-    best = max(names, key=lambda n: ("completion" in caps[n], "vision" in caps[n], "gemma" in n.lower()))
-    return best, caps[best]
-
-
 # --------------------------------------------------------------------------- the agent
 
 

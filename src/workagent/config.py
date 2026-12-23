@@ -31,7 +31,7 @@ class Settings:
     capture_now: bool = False
     # Computer use with a local model
     task: str = ""
-    model: str = ""  # Ollama model; "" = pick an installed Gemma that can see and call tools
+    model: str = ""  # Ollama model; "" = the one chosen in the window, else an installed one that can see
     max_steps: int = 30
     task_hotkey: str = "cmd+shift+c"
     stop_hotkey: str = "cmd+shift+."
@@ -97,7 +97,7 @@ def parse_args(argv: list[str] | None = None) -> Settings:
     p.add_argument("--now", action="store_true", help="also take one capture right after startup")
     g = p.add_argument_group("computer use (a local Ollama model operates the Mac)")
     g.add_argument("--do", metavar="REQUEST", default="", help="carry out one request, e.g. --do 'open YouTube and find MrBeast', then exit")
-    g.add_argument("--model", default="", help="Ollama model (default: an installed Gemma that can see and call tools)")
+    g.add_argument("--model", default="", help="Ollama model for this run (default: the one chosen in the window, else an installed one that can see images)")
     g.add_argument("--max-steps", type=int, default=30, help="give up after this many steps (default 30)")
     g.add_argument("--task-hotkey", default="cmd+shift+c", help="global hotkey that calls the cursor and asks what to do")
     g.add_argument("--stop-hotkey", default="cmd+shift+.", help="global hotkey that stops the agent")

@@ -95,7 +95,7 @@ Nothing is written for particular requests or sites: lists are recognised by the
 
 Apps that expose no controls are read with the detection models from a screenshot instead. That needs the Screen Recording permission; everything else needs only Accessibility.
 
-**Model.** By default it uses an installed Gemma that can see and call tools (e.g. `gemma4:12b-it-q4_K_M`); choose another with `--model`. The model runs on your Mac: nothing on your screen is sent to an AI service.
+**Model.** Choose any model you have installed in Ollama on the window's **Model** page (**Model** in the toolbar, or **Choose Model…** in the menu-bar menu). It shows how much of your Mac's memory each one takes and whether it can see images. The next task uses it, and the choice is kept. On **Automatic** it takes one that fits in memory and can see images, preferably a Gemma (e.g. `gemma4:12b-it-q4_K_M`). `--model` overrides the choice for one run. The model runs on your Mac: nothing on your screen is sent to an AI service.
 
 **What it won't do on its own.** These rules are in the code, not just in the prompt, because a web page can contain text that tries to steer the model:
 - It asks before clicks and menu commands that look consequential (buy, add to cart, send, post, delete, subscribe, install…), before sending a message, before typing into a terminal, before opening a program or script, and before closing or quitting.
@@ -150,6 +150,7 @@ Quit it from the menu-bar icon → **Quit WorkAgent** (or Ctrl-C in the terminal
 Menu-bar icon menu:
 - **Give WorkAgent a Task…**: calls the cursor
 - **Choose Cursor…**
+- **Choose Model…**: which Ollama model carries out tasks
 - **Capture Screen**
 - **Capture in 3 Seconds**: lets you open a menu or popover first. Hotkeys don't fire while a menu is open.
 - **Open WorkAgent**: the window with your captures
@@ -168,7 +169,7 @@ It opens on **Captures**: your recent captures, named after the app that was in 
   - tooltip, current state, keyboard shortcut and link, and for menus and pop-ups the full list of items;
   - **Details**: confidence, recognised icon, where it is, exact position and size;
   - the click point in whole screen points, with **Copy** and **Copy JSON** (which has the exact values).
-- **Toolbar.** Captures, **Capture**, capture in 3 seconds (timer), Cursor, Settings.
+- **Toolbar.** Captures, **Capture**, capture in 3 seconds (timer), Cursor, Model, Settings.
 
 | Key | Does |
 | --- | --- |
@@ -217,7 +218,7 @@ uv run workagent --help
 --out DIR  --keep N        where/how many captures to keep
 --now                      also capture once right after startup
 --do "REQUEST"             carry out one request with a local model, then exit
---model NAME               Ollama model for that (default: an installed Gemma with vision and tools)
+--model NAME               Ollama model for that (default: the one chosen in the window)
 --max-steps 30             step limit
 --task-hotkey / --stop-hotkey   call the cursor / stop it; default "cmd+shift+c" / "cmd+shift+."
 --image file.png           analyze an existing screenshot (vision only) and open it in the window
@@ -253,6 +254,7 @@ Code map (`src/workagent/`):
 - `icons.py`: icon classification (MobileCLIP2 + rendered SF Symbol gallery)
 - `actions.py`: what clicking each element does
 - `agent.py`: computer use: plan → carry out → check, finding what a step describes, the safety rules
+- `models.py`: which Ollama models are installed, and which one to use
 - `control.py`: acts on apps without the mouse pointer: clicks, keys, menus, files, opening apps and addresses
 - `overlay.py` + `ui/cursor.*`: the WorkAgent cursor and its chat on the real screen
 - `ui/cursors.*`: the cursor designs and the engine that draws and animates them (overlay and window share it)

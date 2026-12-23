@@ -13,10 +13,11 @@ import objc
 from PyObjCTools import AppHelper
 
 from . import control
-from .agent import CONTEXT, Agent, Outcome, choose_model
+from .agent import CONTEXT, Agent, Outcome
 from .config import Settings
 from .control import Mac
 from .hotkey import HotKeyError, HotKeyManager, pretty_hotkey
+from .models import choose_model
 from .overlay import CursorOverlay
 from .pipeline import Pipeline
 from .screen import display_under_mouse

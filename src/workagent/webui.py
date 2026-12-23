@@ -29,6 +29,7 @@ TOOLBAR_ITEMS = [
     # identifier, label, SF Symbol, tooltip
     ("home", "Captures", "square.grid.2x2", "All captures"),
     ("cursor", "Cursor", "cursorarrow", "Choose how the WorkAgent cursor looks"),
+    ("model", "Model", "cpu", "Choose the model that carries out tasks"),
     ("capture", "Capture", "viewfinder", "Capture the screen (the window hides first)"),
     ("delay", "Capture in 3 seconds", "timer", "Capture in 3 seconds, so you can open a menu first"),
     ("explain", "Explain with Claude", "sparkles", "Ask Claude what every element does (sends the screenshot to Anthropic)"),
@@ -124,7 +125,7 @@ class _ToolbarDelegate(AppKit.NSObject, protocols=[objc.protocolNamed("NSToolbar
     @objc.python_method
     def _ids(self):
         return ["home", AppKit.NSToolbarFlexibleSpaceItemIdentifier, "capture", "delay",
-                AppKit.NSToolbarSpaceItemIdentifier, "explain", "cursor", "settings"]
+                AppKit.NSToolbarSpaceItemIdentifier, "explain", "cursor", "model", "settings"]
 
     def toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar_(self, toolbar, ident, flag):
         spec = next((t for t in TOOLBAR_ITEMS if t[0] == ident), None)

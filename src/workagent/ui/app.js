@@ -36,7 +36,7 @@ const S = {
   vision: localStorage.getItem("opt-vision") !== "0",
   numbers: localStorage.getItem("opt-numbers") === "1",
   zoom: 1, fitZoom: 1, fitted: true, tx: 0, ty: 0, imgW: 1, imgH: 1,
-  claude: null, claudeBusy: false,
+  claude: null, claudeBusy: false, taskModels: null,
 };
 
 /* ------------------------------------------------------------------ messages from Python */
@@ -48,6 +48,7 @@ window.WA = {
       case "view": showView(msg.name); break;
       case "settings": openSheet(msg.focus); break;
       case "claude": onClaude(msg); break;
+      case "taskModels": S.taskModels = msg; renderModels(); break;
       case "toast": toast(msg.text); break;
     }
   },
@@ -59,7 +60,9 @@ function showView(name) {
   $("#home").hidden = name !== "home";
   $("#viewer").hidden = name !== "viewer";
   $("#cursors").hidden = name !== "cursors";
+  $("#model").hidden = name !== "model";
   if (name === "cursors") showCursors(); else stopDemo();
+  if (name === "model") showModels();
   if (name === "viewer") requestAnimationFrame(refit);
   if (name === "home") post("recents");
 }
@@ -174,6 +177,70 @@ async function playDemo(id) {
     $("#cur-replay").hidden = false;
   } catch { /* another design was picked, or the view was left */ }
 }
+
+/* ------------------------------------------------------------------ model for tasks */
+const gb = (bytes) => `${(bytes / 1e9).toFixed(bytes < 9.95e9 ? 1 : 0).replace(".0", "")} GB`;
+
+/* "hf.co/someone/Gemma-4-12B-GGUF:Q4_K_M" → "Gemma 4 12B", "gpt-oss:20b" → "GPT-OSS 20B". The full name is shown below it. */
+function modelName(full) {
+  const [base, tag = ""] = full.split("/").pop().split(":");
+  const size = (tag.match(/(?:^|-)(e?\d+(?:\.\d+)?[bm])(?=-|$)/i) || [])[1];
+  let name = /^gpt-oss/i.test(base) ? base.replace(/^gpt-oss/i, "GPT\u2011OSS")
+    : base.replace(/[-_]?gguf$/i, "").replace(/^([a-z]{3,})(\d)/i, "$1 $2").replace(/[-_]+/g, " ");
+  name = name.split(" ").map((w) => (/^e?\d+(\.\d+)?[bm]$/i.test(w) ? w.toUpperCase() : /^[A-Z]{5,}$/.test(w) ? capital(w.toLowerCase()) : capital(w))).join(" ");
+  return size && !name.toLowerCase().includes(size.toLowerCase()) ? `${name} ${size.toUpperCase()}` : name;
+}
+
+function showModels() {
+  renderModels();
+  post("taskModels");
+}
+
+function renderModels() {
+  const list = $("#models"), blank = $("#models-blank"), t = S.taskModels;
+  const focused = list.contains(document.activeElement) ? document.activeElement.value : null;
+  const empty = !t || !!t.error || !t.models.length;
+  blank.hidden = !empty;
+  $("#models-note").hidden = empty || t.models.every((m) => m.sees);
+  if (empty) {
+    list.innerHTML = "";
+    const again = `<div class="blank-actions"><button class="btn" data-models="again">Try again</button></div>`;
+    blank.innerHTML = !t ? "<p>Looking for your models…</p>"
+      : t.error ? `<h2>Can't reach your models</h2><p>${esc(t.error)}</p>${again}`
+      : `<h2>No models yet</h2><p>Download one in Terminal, then come back here:</p><p><code>ollama pull ${esc(t.suggested)}</code></p>
+         <div class="blank-actions"><button class="btn primary" data-models="copy">Copy command</button></div>`;
+    return;
+  }
+  const current = t.models.find((m) => m.name === t.chosen || m.name === `${t.chosen}:latest`);
+  const row = (value, on, rest) => `<label class="model"><input type="radio" name="model" value="${esc(value)}"${on ? " checked" : ""}>${rest}</label>`;
+  const rows = [row("", !t.chosen, `<span class="wide"><b>Automatic</b><span class="full">Picks the best fit for this Mac. Right now, ${esc(modelName(t.auto))}</span></span>`)];
+  if (t.chosen && !current) {
+    rows.push(row(t.chosen, true, `<span class="wide"><b>${esc(modelName(t.chosen))}</b><span class="full gone">No longer installed. Choose another model.</span></span>`));
+  }
+  for (const m of t.models) {
+    const share = m.size / t.memory, tight = share > 0.75;
+    const says = share > 1 ? `${gb(m.size)}, too big to fit` : tight ? `${gb(m.size)}, a tight fit` : `${gb(m.size)} of ${Math.round(t.memory / 2 ** 30)} GB memory`;
+    rows.push(row(m.name, m === current, `
+      <span><b>${esc(modelName(m.name))}</b><span class="full" title="${esc(m.name)}">${esc(m.name)}</span></span>
+      <span class="sees">${m.sees ? "Sees images" : "Text only"}</span>
+      <span class="mem${tight ? " tight" : ""}"><span class="bar"><i style="width:${Math.min(100, share * 100).toFixed(1)}%"></i></span>${says}</span>`));
+  }
+  list.innerHTML = rows.join("");
+  if (focused !== null) { const r = [...list.querySelectorAll("input")].find((i) => i.value === focused); if (r) r.focus(); }
+}
+
+$("#models").addEventListener("change", (ev) => {
+  S.taskModels.chosen = ev.target.value;
+  post("taskModel", { name: ev.target.value });
+});
+$("#models-blank").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-models]");
+  if (!b) return;
+  if (b.dataset.models === "copy") post("copy", { text: `ollama pull ${S.taskModels.suggested}`, what: "command" });
+  else { S.taskModels = null; showModels(); }
+});
+// Back from Terminal or the Ollama app: there may be a new model.
+window.addEventListener("focus", () => { if (!$("#model").hidden) post("taskModels"); });
 
 /* ------------------------------------------------------------------ capture viewer */
 function cssVarFor(cat) { return `var(--c-${cat || "other"})`; }
