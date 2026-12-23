@@ -13,7 +13,7 @@ For the second one it:
 4. works out **what happens if you click each one**, and
 5. opens the WorkAgent window: the screenshot with a box around every element. Click a box to see what it does and where it is.
 
-Everything runs on your Mac. Nothing leaves the machine unless you press **Explain with Claude** (optional, see below).
+Captures are analysed on your Mac.
 
 ## How it detects elements
 
@@ -49,19 +49,6 @@ Text-field contents are never read by the overlay (a task reads back a one-line 
 ## Icon recognition
 
 Unlabeled icons are classified with [MobileCLIP2-S2](https://huggingface.co/timm/MobileCLIP2-S2-OpenCLIP), an image-embedding model. It doesn't use text prompts: WorkAgent renders a gallery of ~3,900 reference images (SF Symbols for ~95 icon meanings in several weights and colours, plus real app icons, file icons and colour dots as "not a button" classes) and labels each icon by its nearest neighbours. Icons are only accepted when the match is clear; ambiguous pairs (back vs. forward, expand vs. collapse) are checked with a mirrored copy. On an M-series GPU this takes about 0.05–0.3 s per capture. The gallery is built once (about 20 s) and cached in `~/.cache/workagent/`.
-
-## Explain with Claude (optional)
-
-The local rules are fast and private but can only guess when an app gives no clues. **Explain with Claude** in the window's toolbar sends the annotated screenshot and the element list to Claude Opus 5.5, which writes one sentence per element and a summary of the screen. Its answers appear next to WorkAgent's own and are saved as `claude.json` in the capture folder. Nothing is sent until you press the button. Refusal fallbacks are enabled: if the request is declined for policy reasons, the API retries it on its default fallback model.
-
-Set up credentials once, either way:
-
-```bash
-brew install anthropics/tap/ant   # Anthropic's CLI
-ant auth login                    # sign in to the Claude Console in your browser
-```
-
-Or paste an API key from the Claude Console into WorkAgent's **Settings** (it is stored in your login Keychain), or set `ANTHROPIC_API_KEY`. Usage is billed to your Console organization.
 
 ## Give it a task (computer use with a local model)
 
@@ -181,7 +168,7 @@ It opens on **Captures**: your recent captures, named after the app that was in 
   - tooltip, current state, keyboard shortcut and link, and for menus and pop-ups the full list of items;
   - **Details**: confidence, recognised icon, where it is, exact position and size;
   - the click point in whole screen points, with **Copy** and **Copy JSON** (which has the exact values).
-- **Toolbar.** Captures, **Capture**, capture in 3 seconds (timer), **Explain with Claude**, Cursor, Settings.
+- **Toolbar.** Captures, **Capture**, capture in 3 seconds (timer), Cursor, Settings.
 
 | Key | Does |
 | --- | --- |
@@ -200,7 +187,6 @@ Each capture is saved to `~/Pictures/WorkAgent/<date_time>/`. The last 20 are ke
 - `screenshot.png`: the raw screenshot (plus `thumb.jpg` for the recent-captures list)
 - `annotated.png`: the edited screenshot with numbered boxes
 - `elements.json`: every element with `id`, `kind`, `name`, `source`, `app`, `center`, `bbox` (screen points) and `image_bbox_px` (pixels in `screenshot.png`), plus what clicking it does: `action`, `action_source`, `confidence`, `effect` (open, toggle, destructive, ...), and when known `help`, `value`, `url`, `shortcut`, `menu_items`, `icon`, `notes`
-- `claude.json`: Claude's descriptions, if you pressed **Explain with Claude**
 
 ### About the coordinates
 
@@ -241,7 +227,6 @@ uv run workagent --help
 
 - **Screenshot shows only the wallpaper:** Screen Recording isn't granted to your terminal app, or the app wasn't restarted after granting it.
 - **Only dashed (vision) boxes:** Accessibility isn't granted. The window's Captures screen and the terminal say so.
-- **"Explain with Claude" says no credentials:** run `ant auth login` or add an API key in Settings. Errors (no credits, rate limit) appear as a message in the window.
 - **"already registered as a global shortcut":** another app owns ⌘⇧C or ⌘⇧Space. Pick another one with `--task-hotkey` or `--hotkey`.
 - **Chrome web content has few accessibility boxes on the first capture:** WorkAgent asks Chrome to build its accessibility tree (`AXEnhancedUserInterface`). This happens asynchronously, so the next capture has it. Use `--web-ax off` if you'd rather not touch Chrome.
 
@@ -258,7 +243,7 @@ uv run pytest -q
 ```
 
 Code map (`src/workagent/`):
-- `app.py`: menu-bar app, hotkey → capture → window, Claude requests
+- `app.py`: menu-bar app, hotkey → capture → window
 - `webui.py` + `ui/`: the WorkAgent window (native window and toolbar hosting an HTML interface)
 - `hotkey.py`: Carbon global hotkeys
 - `screen.py`: displays, window list, screenshot
@@ -267,7 +252,6 @@ Code map (`src/workagent/`):
 - `merge.py`: fusion/dedup, text labels, labels next to controls, which window owns each box
 - `icons.py`: icon classification (MobileCLIP2 + rendered SF Symbol gallery)
 - `actions.py`: what clicking each element does
-- `claude.py`: optional Explain with Claude
 - `agent.py`: computer use: plan → carry out → check, finding what a step describes, the safety rules
 - `control.py`: acts on apps without the mouse pointer: clicks, keys, menus, files, opening apps and addresses
 - `overlay.py` + `ui/cursor.*`: the WorkAgent cursor and its chat on the real screen
